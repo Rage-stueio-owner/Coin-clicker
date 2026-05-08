@@ -1,0 +1,1201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pixel Coin Clicker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'VT323', monospace;
+            background-color: #0f172a; 
+            color: #e2e8f0;
+            overflow: hidden; 
+            user-select: none;
+            transition: background-color 0.5s ease;
+            /* Authentic Pixated Default Cursor */
+            cursor: url('data:image/svg+xml;utf8,<svg width="28" height="30" viewBox="0 0 28 30" xmlns="http://www.w3.org/2000/svg"><path fill="%23ffffff" stroke="%231e293b" stroke-width="3" shape-rendering="crispEdges" d="M3 3v17h5l3 6 4-2-3-6h6z"/></svg>') 3 3, auto;
+        }
+
+        /* Authentic Pixated Pointer Cursor for interactive elements */
+        button, .tab-btn, .coin-container, [onclick] {
+            cursor: url('data:image/svg+xml;utf8,<svg width="28" height="30" viewBox="0 0 28 30" xmlns="http://www.w3.org/2000/svg"><path fill="%23fde047" stroke="%23b45309" stroke-width="3" shape-rendering="crispEdges" d="M3 3v17h5l3 6 4-2-3-6h6z"/></svg>') 3 3, pointer !important;
+        }
+
+        /* Custom Background Themes */
+        body.theme-matrix { background-color: #052e16; } /* green-950 */
+        body.theme-synthwave { background-color: #4a044e; } /* fuchsia-950 */
+        body.theme-abyss { background-color: #000000; }
+        body.theme-blood { background-color: #450a0a; }
+
+        /* Retro UI Panels */
+        .retro-panel {
+            background-color: rgba(30, 41, 59, 0.9);
+            border: 2px solid #334155;
+            border-radius: 0.5rem;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.5), 0 4px 6px rgba(0,0,0,0.3);
+            backdrop-filter: blur(4px);
+        }
+        .retro-header {
+            background: linear-gradient(90deg, #334155 0%, #1e293b 100%);
+            border-bottom: 2px solid #475569;
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem 0.5rem 0 0;
+            font-size: 1.25rem;
+            color: #cbd5e1;
+            text-shadow: 1px 1px 0 #000;
+        }
+
+        /* Tabs */
+        .tab-btn {
+            padding: 0.5rem 1rem;
+            border: 2px solid transparent;
+            border-bottom: 2px solid #475569;
+            color: #94a3b8;
+            transition: all 0.2s;
+            font-size: 1.1rem;
+            white-space: nowrap;
+        }
+        .tab-btn:hover { color: #e2e8f0; background: rgba(255,255,255,0.05); }
+        .tab-btn.active {
+            color: #38bdf8;
+            border: 2px solid #38bdf8;
+            border-bottom-color: transparent;
+            background: #1e293b;
+            border-radius: 0.5rem 0.5rem 0 0;
+            margin-bottom: -2px; /* overlap border */
+        }
+
+        /* Pixel Art Rendering */
+        .pixelated { image-rendering: pixelated; }
+
+        /* Coin Animations */
+        .coin-container {
+            transition: transform 0.05s ease-in-out;
+            cursor: pointer;
+            filter: drop-shadow(0 0 20px rgba(255, 255, 255, 0.15));
+        }
+        .coin-container:active { transform: scale(0.92); filter: drop-shadow(0 0 5px rgba(255, 255, 255, 0.3)); }
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.03); }
+        }
+        .coin-pulse { animation: pulse 3s infinite ease-in-out; }
+
+        /* Floating Numbers */
+        @keyframes floatUp {
+            0% { opacity: 1; transform: translateY(0) scale(1); }
+            100% { opacity: 0; transform: translateY(-100px) scale(1.5); }
+        }
+        .floating-text {
+            position: absolute;
+            color: #ffffff;
+            font-size: 28px;
+            font-weight: bold;
+            text-shadow: 2px 2px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000;
+            pointer-events: none;
+            animation: floatUp 1s ease-out forwards;
+            z-index: 50;
+        }
+
+        /* Admin Abuse Effects */
+        @keyframes shake {
+            0% { transform: translate(1px, 1px) rotate(0deg); }
+            10% { transform: translate(-2px, -2px) rotate(-1deg); }
+            20% { transform: translate(-3px, 0px) rotate(1deg); }
+            30% { transform: translate(3px, 2px) rotate(0deg); }
+            40% { transform: translate(1px, -1px) rotate(1deg); }
+            50% { transform: translate(-1px, 2px) rotate(-1deg); }
+            60% { transform: translate(-3px, 1px) rotate(0deg); }
+            70% { transform: translate(3px, 1px) rotate(-1deg); }
+            80% { transform: translate(-1px, -1px) rotate(1deg); }
+            90% { transform: translate(1px, 2px) rotate(0deg); }
+            100% { transform: translate(1px, -2px) rotate(-1deg); }
+        }
+        .admin-shake { animation: shake 0.4s infinite; }
+        .admin-spam-popup {
+            position: absolute;
+            background: #7f1d1d;
+            color: white;
+            border: 4px solid #ef4444;
+            padding: 15px;
+            font-size: 24px;
+            z-index: 9999;
+            box-shadow: 8px 8px 0 black;
+            pointer-events: none;
+            text-transform: uppercase;
+        }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: rgba(0,0,0,0.2); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb { background: #475569; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+
+        .toast-enter { animation: slideInRight 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+        .toast-exit { transition: opacity 0.3s, transform 0.3s; opacity: 0; transform: translateX(100%); }
+        @keyframes slideInRight {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        .scanlines {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.15) 50%);
+            background-size: 100% 4px;
+            z-index: 9998;
+            pointer-events: none;
+            opacity: 0.4;
+        }
+
+        /* NEW PARTICLE & THEME ANIMATIONS */
+        body.theme-neon { background-color: #020617; background-image: radial-gradient(#38bdf8 1px, transparent 1px); background-size: 20px 20px; }
+        body.theme-space { background-color: #0f0a1f; background-image: radial-gradient(circle at 50% 50%, #4c1d95 0%, #000 100%); }
+        body.theme-cyber { background-color: #170f11; background-image: linear-gradient(0deg, transparent 24%, rgba(236, 72, 153, .3) 25%, rgba(236, 72, 153, .3) 26%, transparent 27%, transparent 74%, rgba(236, 72, 153, .3) 75%, rgba(236, 72, 153, .3) 76%, transparent 77%, transparent), linear-gradient(90deg, transparent 24%, rgba(236, 72, 153, .3) 25%, rgba(236, 72, 153, .3) 26%, transparent 27%, transparent 74%, rgba(236, 72, 153, .3) 75%, rgba(236, 72, 153, .3) 76%, transparent 77%, transparent); background-size: 50px 50px; }
+
+        .particle {
+            position: absolute;
+            pointer-events: none;
+            width: 8px;
+            height: 8px;
+            z-index: 40;
+            animation: particleFly 0.6s cubic-bezier(0, .9, .57, 1) forwards;
+            box-shadow: 0 0 5px currentColor;
+        }
+        @keyframes particleFly {
+            0% { transform: translate(0, 0) scale(1) rotate(0deg); opacity: 1; }
+            100% { transform: translate(var(--tx), var(--ty)) scale(0) rotate(360deg); opacity: 0; }
+        }
+        .flash-active { opacity: 1 !important; display: block !important; }
+
+        /* NEW CLICK EFFECTS */
+        .click-ripple {
+            position: absolute;
+            border: 2px solid rgba(255, 255, 255, 0.8);
+            border-radius: 50%;
+            pointer-events: none;
+            width: 20px;
+            height: 20px;
+            margin-left: -10px;
+            margin-top: -10px;
+            z-index: 9999;
+            animation: rippleAnim 0.5s cubic-bezier(0.1, 0.8, 0.3, 1) forwards;
+        }
+        @keyframes rippleAnim {
+            0% { transform: scale(0.5); opacity: 1; border-width: 4px; }
+            100% { transform: scale(6); opacity: 0; border-width: 1px; }
+        }
+
+        .mouse-trail-particle {
+            position: absolute;
+            pointer-events: none;
+            width: 6px;
+            height: 6px;
+            background-color: var(--trail-color, #38bdf8);
+            border-radius: 50%;
+            z-index: 9998;
+            animation: trailAnim 0.4s linear forwards;
+            box-shadow: 0 0 6px var(--trail-color, #38bdf8);
+        }
+        @keyframes trailAnim {
+            0% { transform: scale(1) rotate(0deg); opacity: 0.8; }
+            100% { transform: scale(0) rotate(90deg); opacity: 0; }
+        }
+    </style>
+</head>
+<body class="h-screen w-screen p-2 md:p-4 flex flex-col md:flex-row gap-4 relative theme-slate" id="game-body">
+    <div class="scanlines"></div>
+    <div id="flash-overlay" class="fixed inset-0 bg-white z-[100000] opacity-0 pointer-events-none transition-opacity duration-[1500ms] hidden"></div>
+
+    <!-- Toast Notifications Container -->
+    <div id="toast-container" class="fixed top-4 right-4 z-[10000] flex flex-col gap-2 items-end"></div>
+
+    <!-- LEFT PANEL: The Clicker & Stats (ALWAYS VISIBLE) -->
+    <div class="w-full md:w-1/3 flex flex-col gap-4 z-10 h-full max-h-[40vh] md:max-h-full" id="clicker-area">
+        
+        <!-- Stats Card -->
+        <div class="retro-panel flex flex-col text-center shadow-lg shrink-0">
+            <div class="retro-header flex justify-between items-center">
+                <span>BANKING INTERFACE</span>
+                <span id="rank-badge" class="text-xs text-purple-300 bg-purple-900/50 px-2 rounded-full border border-purple-700 shadow-[0_0_8px_rgba(168,85,247,0.5)]">Rank 0</span>
+            </div>
+            <div class="p-4 bg-slate-900/50 rounded-b-lg">
+                <h2 class="text-lg text-slate-400">Total Balance</h2>
+                <div id="coin-display" class="text-5xl md:text-6xl text-yellow-400 my-1 drop-shadow-[0_2px_2px_rgba(0,0,0,1)]">0</div>
+                
+                <div class="bg-indigo-900/40 border border-indigo-500/30 rounded p-1 mt-2 text-sm text-indigo-300 mb-2">
+                    Global Multiplier: <span id="multiplier-display" class="font-bold text-white">x1.0</span>
+                </div>
+
+                <div class="flex justify-around text-lg md:text-xl border-t border-slate-700 pt-3">
+                    <div class="flex flex-col items-center">
+                        <span class="text-slate-500 text-xs md:text-sm">Coins / Sec</span>
+                        <span class="text-green-400" id="cps-display">0</span>
+                    </div>
+                    <div class="flex flex-col items-center">
+                        <span class="text-slate-500 text-xs md:text-sm">Coins / Click</span>
+                        <span class="text-blue-400" id="cpc-display">1</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- The Clicker -->
+        <div class="retro-panel flex-1 flex flex-col items-center justify-center p-4 md:p-8 relative bg-gradient-to-b from-slate-800/50 to-slate-900/80 overflow-hidden shadow-inner">
+            <div class="absolute w-48 h-48 md:w-64 md:h-64 bg-white/5 rounded-full blur-3xl pointer-events-none" id="coin-glow"></div>
+            
+            <h1 class="text-3xl md:text-4xl text-slate-200 mb-4 md:mb-6 drop-shadow-md text-center z-10" id="coin-title">Pixated Coin</h1>
+            
+            <!-- The Pixel Coin SVG -->
+            <div class="coin-container coin-pulse relative z-10" id="coin" onmousedown="game.clickCoin(event)" ontouchstart="game.clickCoin(event)">
+                <svg width="200" height="200" md:width="256" md:height="256" viewBox="0 0 16 16" class="pixelated drop-shadow-2xl">
+                    <path d="M5 1h6v1h2v2h1v2h1v4h-1v2h-1v2h-2v1H5v-1H3v-2H2v-2H1V6h1V4h1V2h2z" fill="#000000" opacity="0.5" transform="translate(0, 1)"/>
+                    <!-- Dynamic Colors via JS IDs -->
+                    <path id="svg-outer" d="M5 1h6v1h2v2h1v2h1v4h-1v2h-1v2h-2v1H5v-1H3v-2H2v-2H1V6h1V4h1V2h2z" fill="#b8860b"/>
+                    <path id="svg-base"  d="M5 2h6v1h2v2h1v6h-1v2h-2v1H5v-1H3v-2H2V5h1V3h2z" fill="#ffd700"/>
+                    <path id="svg-inner" d="M6 3h4v1h1v1h1v6h-1v1h-1v1H6v-1H5v-1H4V5h1V4h1z" fill="#ffec8b"/>
+                    <path id="svg-symbol" d="M6 4h3v1h1v2H9v1H8v2H7V4z M7 5v2h1V5H7z" fill="#daa520"/>
+                    <path d="M4 5h1v1H4z M5 4h1v1H5z" fill="#ffffff" opacity="0.6"/>
+                </svg>
+            </div>
+            <p class="text-slate-500 mt-4 md:mt-8 text-lg md:text-xl animate-pulse z-10">>>> CLICK TO MINE <<<</p>
+        </div>
+    </div>
+
+    <!-- RIGHT PANEL: TABBED INTERFACE -->
+    <div class="w-full md:w-2/3 flex flex-col gap-2 md:gap-4 z-10 h-full flex-1">
+        
+        <!-- Tab Navigation Bar -->
+        <div class="retro-panel flex px-2 pt-2 gap-1 overflow-x-auto border-b-2 border-slate-600 bg-slate-900 shrink-0">
+            <button class="tab-btn active" onclick="game.setTab('upgrades', this)">🛒 Upgrades</button>
+            <button class="tab-btn" onclick="game.setTab('rewards', this)">🎁 Rewards</button>
+            <button class="tab-btn" onclick="game.setTab('custom', this)">🎨 Customize</button>
+            <button class="tab-btn font-bold text-purple-400" onclick="game.setTab('rebirth', this)">✨ Rank Up</button>
+            <button class="tab-btn" onclick="game.setTab('system', this)">⚙️ System</button>
+        </div>
+
+        <!-- TAB 1: UPGRADES -->
+        <div id="tab-upgrades" class="tab-content retro-panel flex-1 flex flex-col overflow-hidden">
+            <div class="retro-header text-green-400">STORE</div>
+            <div class="p-3 flex-1 overflow-y-auto bg-slate-800/30">
+                <div id="upgrades-container" class="space-y-2 md:space-y-3">
+                    <!-- Upgrades injected via JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 2: REWARDS & EVENTS -->
+        <div id="tab-rewards" class="tab-content hidden retro-panel flex-1 flex flex-col overflow-hidden">
+            <div class="retro-header text-indigo-300">EVENTS & REWARDS</div>
+            <div class="p-4 flex-1 overflow-y-auto space-y-4 bg-slate-800/30">
+                
+                <!-- Admin Event Tracker -->
+                <div class="bg-red-950/40 border border-red-900 rounded p-3">
+                    <div class="flex justify-between items-center text-red-200 mb-2">
+                        <span class="font-bold">⚠️ ADMIN BOT SWEEP IN:</span>
+                        <span id="admin-timer" class="font-bold text-red-400 bg-black/50 px-2 rounded">10:00</span>
+                    </div>
+                    <div class="w-full bg-slate-900 h-4 md:h-6 border-2 border-slate-700 rounded overflow-hidden relative">
+                        <div id="admin-bar" class="bg-red-600 h-full w-full transition-all duration-1000 ease-linear relative">
+                            <div class="absolute inset-0 opacity-20" style="background-image: repeating-linear-gradient(45deg, transparent, transparent 10px, #000 10px, #000 20px);"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Time Reward -->
+                <button id="btn-time-reward" onclick="game.claimTimeReward()" class="w-full relative group overflow-hidden bg-blue-700 hover:bg-blue-600 text-white p-4 border-2 border-blue-400 rounded transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-md">
+                    <div class="flex justify-between items-center relative z-10">
+                        <span class="font-bold text-lg md:text-xl">⏳ Time Bonus</span>
+                        <span id="time-reward-status" class="bg-slate-900 px-3 py-1 rounded border border-blue-500/50">Ready!</span>
+                    </div>
+                </button>
+
+                <!-- Daily Streak -->
+                <div class="bg-slate-900/80 border-2 border-indigo-500/50 rounded p-4">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-indigo-400 font-bold text-lg">7-Day Login Streak</h3>
+                        <span id="daily-streak-txt" class="text-sm bg-indigo-900/50 px-3 py-1 rounded border border-indigo-700">Day 0/7</span>
+                    </div>
+                    <div class="flex flex-wrap md:flex-nowrap space-x-1 mb-4" id="daily-days-container">
+                        <!-- Days generated by JS -->
+                    </div>
+                    <button id="btn-daily-reward" onclick="game.claimDailyReward()" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white p-3 border-2 border-indigo-400 rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed font-bold text-lg">
+                        Claim Daily Reward
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 3: CUSTOMIZATION -->
+        <div id="tab-custom" class="tab-content hidden retro-panel flex-1 flex flex-col overflow-hidden">
+            <div class="retro-header text-pink-400">COSMETICS</div>
+            <div class="p-4 flex-1 overflow-y-auto space-y-6 bg-slate-800/30">
+                
+                <!-- Skins -->
+                <div>
+                    <h3 class="text-xl text-slate-300 mb-3 border-b border-slate-600 pb-1">Coin Skins</h3>
+                    <div id="skins-container" class="grid grid-cols-2 md:grid-cols-3 gap-3">
+                        <!-- Skins injected via JS -->
+                    </div>
+                </div>
+
+                <!-- Backgrounds -->
+                <div>
+                    <h3 class="text-xl text-slate-300 mb-3 border-b border-slate-600 pb-1">UI Themes</h3>
+                    <div id="bgs-container" class="grid grid-cols-2 gap-3">
+                        <!-- BGs injected via JS -->
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- TAB 4: REBIRTH / RANK UP -->
+        <div id="tab-rebirth" class="tab-content hidden retro-panel flex-1 flex flex-col overflow-hidden">
+            <div class="retro-header text-purple-400">ASCENSION PROTOCOL</div>
+            <div class="p-4 md:p-8 flex-1 overflow-y-auto bg-slate-800/30 flex flex-col items-center justify-center text-center">
+                
+                <div class="text-6xl mb-4 animate-bounce">✨</div>
+                <h2 class="text-3xl md:text-4xl text-purple-300 font-bold mb-2">Rank Up</h2>
+                <p class="text-slate-400 mb-6 max-w-md">Reset your current coins and upgrades to ascend to the next rank. Each rank grants a permanent <strong class="text-green-400">+100%</strong> boost to CPS and Click Power, and unlocks new cosmetics!</p>
+
+                <div class="bg-black/40 border border-purple-500/30 rounded-lg p-6 mb-6 w-full max-w-sm">
+                    <div class="flex justify-between mb-2">
+                        <span class="text-slate-500">Current Rank:</span>
+                        <span class="text-white font-bold" id="rebirth-current">0</span>
+                    </div>
+                    <div class="flex justify-between mb-4 pb-4 border-b border-slate-700">
+                        <span class="text-slate-500">Next Rank Multiplier:</span>
+                        <span class="text-green-400 font-bold" id="rebirth-next-mult">x2.0</span>
+                    </div>
+                    <div class="text-lg">
+                        <span class="text-slate-400">Cost to Ascend:</span><br>
+                        <span class="text-3xl text-yellow-400 font-bold drop-shadow-md" id="rebirth-cost">1,000,000</span>
+                    </div>
+                </div>
+
+                <button id="btn-rebirth" onclick="game.rankUp()" class="bg-purple-700 hover:bg-purple-600 text-white text-xl font-bold py-4 px-8 rounded-lg border-4 border-purple-500 shadow-[0_0_20px_rgba(168,85,247,0.4)] disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none transition-all">
+                    INITIATE ASCENSION
+                </button>
+                <div id="rebirth-error" class="text-red-400 mt-2 h-6"></div>
+
+            </div>
+        </div>
+
+        <!-- TAB 5: SYSTEM & LOGS -->
+        <div id="tab-system" class="tab-content hidden retro-panel flex-1 flex flex-col overflow-hidden">
+            <div class="retro-header text-slate-400">TERMINAL & SETTINGS</div>
+            <div class="flex-1 flex flex-col p-4 bg-slate-800/30 gap-4 overflow-y-auto">
+                
+                <!-- Terminal Log -->
+                <div class="flex-1 min-h-[150px] flex flex-col bg-black rounded border border-slate-700">
+                    <div class="bg-slate-900 text-slate-500 text-xs px-2 py-1 border-b border-slate-700">SYSTEM.LOG</div>
+                    <div class="p-2 overflow-y-auto font-mono text-sm text-slate-300 space-y-1 flex-1" id="chat-log">
+                        <div id="log-content">
+                            <div class="text-green-500">> System v3.0 initialized.</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Settings Block -->
+                <div class="grid grid-cols-2 gap-3 shrink-0">
+                    <button onclick="game.saveGame(true)" class="col-span-2 bg-green-800 hover:bg-green-700 text-white p-3 border border-green-600 rounded flex justify-between items-center transition-colors">
+                        <span class="font-bold text-lg">💾 FORCE SAVE DATA</span>
+                        <span id="last-save-time" class="text-xs text-green-300">Auto-saves every 10s</span>
+                    </button>
+                    
+                    <button onclick="game.resetSave()" class="bg-red-900/80 hover:bg-red-800 text-red-200 p-2 border border-red-800 rounded text-sm transition-colors">
+                        ⚠️ Erase Data
+                    </button>
+
+                    <!-- Dev Tools -->
+                    <div class="relative">
+                        <button onclick="document.getElementById('dev-menu').classList.toggle('hidden')" class="w-full bg-slate-700 hover:bg-slate-600 text-slate-300 p-2 border border-slate-600 rounded text-sm transition-colors">
+                            🛠️ Cheat Menu
+                        </button>
+                        <div id="dev-menu" class="hidden absolute bottom-full left-0 w-full mb-2 p-2 bg-slate-900 border border-slate-600 rounded shadow-xl grid grid-cols-1 gap-2 z-50">
+                            <button onclick="game.triggerAdminAbuse()" class="bg-purple-900 text-white p-1 border border-purple-700 rounded text-xs">Trigger Admin</button>
+                            <button onclick="game.devAdvanceDay()" class="bg-indigo-900 text-white p-1 border border-indigo-700 rounded text-xs">Skip +1 Day</button>
+                            <button onclick="game.addCoins(1000000); game.updateUI();" class="bg-yellow-900 text-white p-1 border border-yellow-700 rounded text-xs">+1M Coins</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- JavaScript Game Logic -->
+    <script>
+        const formatNumber = (num) => {
+            if (num >= 1000000000) return (num / 1000000000).toFixed(2) + 'B';
+            if (num >= 1000000) return (num / 1000000).toFixed(2) + 'M';
+            if (num >= 1000) return (num / 1000).toFixed(1) + 'k';
+            return Math.floor(num).toString();
+        };
+
+        const game = {
+            state: {
+                coins: 0,
+                totalCoins: 0, // Lifetime
+                clickPower: 1,
+                cps: 0,
+                lastTick: Date.now(),
+                
+                // Rebirth
+                rank: 0,
+                activeSkin: 'classic',
+                activeBg: 'slate',
+
+                // Admin Timer
+                adminTimerMax: 600, 
+                adminTimer: 600,
+                isAdminAbusing: false,
+
+                // Time Reward
+                timeRewardCooldown: 180, 
+                timeRewardTimer: 0,
+
+                // Daily Reward
+                dailyStreak: 0,
+                lastDailyClaim: 0, 
+                
+                inventory: {
+                    mouseTier1: 0,
+                    cursor: 0,
+                    miner: 0,
+                    mouseTier2: 0,
+                    glitchNode: 0,
+                    mouseTier3: 0,
+                    serverFarm: 0,
+                    mouseTier4: 0,
+                    quantumRig: 0
+                }
+            },
+
+            // --- DATA DEFINITIONS ---
+
+            upgrades: {
+                mouseTier1: { name: "Gaming Mouse", icon: "🖱️", baseCost: 10, costMult: 1.5, cps: 0, cpc: 1, desc: "A basic upgrade to your click power." },
+                cursor: { name: "Auto Cursor", icon: "👆", baseCost: 15, costMult: 1.15, cps: 0.5, cpc: 0.1, desc: "Clicks for you slowly." },
+                miner: { name: "Pixel Miner", icon: "⛏️", baseCost: 100, costMult: 1.15, cps: 4, cpc: 0.5, desc: "Mines pixel dust to form coins." },
+                mouseTier2: { name: "Mech Keyboard", icon: "⌨️", baseCost: 300, costMult: 1.5, cps: 0, cpc: 5, desc: "Loud clicks, big coins." },
+                glitchNode: { name: "Glitch Node", icon: "👾", baseCost: 1100, costMult: 1.15, cps: 36, cpc: 0, desc: "Harnesses broken code for profit." },
+                mouseTier3: { name: "Laser Optics", icon: "🖲️", baseCost: 4000, costMult: 1.5, cps: 0, cpc: 30, desc: "Hyper-accurate clicking." },
+                serverFarm: { name: "Server Farm", icon: "🗄️", baseCost: 12000, costMult: 1.15, cps: 250, cpc: 0, desc: "A massive farm of legacy servers." },
+                mouseTier4: { name: "Neural Link", icon: "🧠", baseCost: 50000, costMult: 1.5, cps: 0, cpc: 250, desc: "Think about clicking to click." },
+                quantumRig: { name: "Quantum Rig", icon: "⚛️", baseCost: 150000, costMult: 1.15, cps: 1800, cpc: 0, desc: "Calculates coins from other dimensions." }
+            },
+
+            skins: {
+                classic: { name: 'Classic Gold', reqRank: 0, mult: 0, colors: { outer: '#b8860b', base: '#ffd700', inner: '#ffec8b', symbol: '#daa520' }, glow: 'rgba(255, 215, 0, 0.15)' },
+                amethyst: { name: 'Amethyst', reqRank: 1, mult: 0.2, colors: { outer: '#7e22ce', base: '#a855f7', inner: '#d8b4fe', symbol: '#9333ea' }, glow: 'rgba(168, 85, 247, 0.2)' },
+                emerald: { name: 'Emerald', reqRank: 2, mult: 0.5, colors: { outer: '#15803d', base: '#22c55e', inner: '#86efac', symbol: '#16a34a' }, glow: 'rgba(34, 197, 94, 0.2)' },
+                ruby: { name: 'Ruby', reqRank: 3, mult: 1.0, colors: { outer: '#b91c1c', base: '#ef4444', inner: '#fca5a5', symbol: '#dc2626' }, glow: 'rgba(239, 68, 68, 0.2)' },
+                diamond: { name: 'Diamond', reqRank: 4, mult: 2.5, colors: { outer: '#0369a1', base: '#38bdf8', inner: '#bae6fd', symbol: '#0ea5e9' }, glow: 'rgba(56, 189, 248, 0.2)' },
+                void: { name: 'Dark Matter', reqRank: 5, mult: 5.0, colors: { outer: '#000000', base: '#1f2937', inner: '#4b5563', symbol: '#ef4444' }, glow: 'rgba(0, 0, 0, 0.5)' },
+                platinum: { name: 'Platinum', reqRank: 7, mult: 10.0, colors: { outer: '#4b5563', base: '#94a3b8', inner: '#e2e8f0', symbol: '#cbd5e1' }, glow: 'rgba(226, 232, 240, 0.3)' },
+                plasma: { name: 'Plasma', reqRank: 10, mult: 25.0, colors: { outer: '#042f2e', base: '#14b8a6', inner: '#5eead4', symbol: '#ccfbf1' }, glow: 'rgba(45, 212, 191, 0.4)' },
+                celestial: { name: 'Celestial', reqRank: 15, mult: 100.0, colors: { outer: '#1e3a8a', base: '#3b82f6', inner: '#fcd34d', symbol: '#ffffff' }, glow: 'rgba(252, 211, 77, 0.5)' }
+            },
+
+            bgs: {
+                slate: { name: 'Retro Slate', class: 'theme-slate', reqRank: 0, mult: 0 },
+                matrix: { name: 'Matrix Core', class: 'theme-matrix', reqRank: 1, mult: 0.2 },
+                synthwave: { name: 'Synthwave', class: 'theme-synthwave', reqRank: 2, mult: 0.5 },
+                blood: { name: 'Blood Moon', class: 'theme-blood', reqRank: 3, mult: 1.0 },
+                abyss: { name: 'The Abyss', class: 'theme-abyss', reqRank: 5, mult: 5.0 },
+                neon: { name: 'Neon Grid', class: 'theme-neon', reqRank: 7, mult: 10.0 },
+                space: { name: 'Deep Space', class: 'theme-space', reqRank: 10, mult: 25.0 },
+                cyber: { name: 'Cyber City', class: 'theme-cyber', reqRank: 15, mult: 100.0 }
+            },
+
+            dailyRewardsTable: [100, 500, 1500, 4000, 10000, 25000, 100000],
+
+            // --- CORE MECHANICS ---
+            
+            lastTrailTime: 0,
+
+            init() {
+                this.loadSave();
+                this.applySkin(this.state.activeSkin, false);
+                this.applyBg(this.state.activeBg, false);
+                
+                this.renderUpgrades();
+                this.renderDailyRewards();
+                this.renderCustoms();
+                this.updateRebirthUI();
+                this.updateUI();
+                
+                // Add Global Effect Listeners
+                document.addEventListener('mousemove', (e) => this.spawnTrail(e.clientX, e.clientY));
+                document.addEventListener('mousedown', (e) => this.spawnRipple(e.clientX, e.clientY));
+                // For mobile touch
+                document.addEventListener('touchstart', (e) => {
+                    if (e.touches.length > 0) this.spawnRipple(e.touches[0].clientX, e.touches[0].clientY);
+                }, {passive: true});
+
+                requestAnimationFrame(() => this.loop());
+                setInterval(() => this.secondTick(), 1000);
+            },
+
+            // Navigation Tabs
+            setTab(tabId, btnElement) {
+                // Hide all tabs
+                document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+                document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+                
+                // Update buttons
+                document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+                if (btnElement) {
+                    btnElement.classList.add('active');
+                } else {
+                    // For manual calls, find it by logic if needed, but here we just rely on passing this
+                }
+            },
+
+            clickCoin(event) {
+                if (event.type === 'touchstart') event.preventDefault();
+
+                if (this.state.isAdminAbusing && Math.random() > 0.8) {
+                    this.log("<span class='text-red-500'>[ADMIN] Click intercepted!</span>");
+                    return;
+                }
+
+                this.addCoins(this.state.clickPower);
+                
+                let clientX = event.clientX;
+                let clientY = event.clientY;
+                if(event.touches && event.touches.length > 0) {
+                    clientX = event.touches[0].clientX;
+                    clientY = event.touches[0].clientY;
+                }
+                
+                this.spawnFloatingText(clientX, clientY, `+${formatNumber(this.state.clickPower)}`);
+                
+                // Get the current skin's base color for particles
+                const currentSkinColor = this.skins[this.state.activeSkin]?.colors?.base || '#ffd700';
+                this.spawnParticles(clientX, clientY, currentSkinColor);
+                
+                const coin = document.getElementById('coin');
+                coin.classList.remove('coin-pulse');
+                void coin.offsetWidth; 
+                coin.classList.add('coin-pulse');
+                this.updateUI();
+            },
+
+            addCoins(amount) {
+                this.state.coins += amount;
+                this.state.totalCoins += amount;
+            },
+
+            spendCoins(amount) {
+                if (this.state.coins >= amount) {
+                    this.state.coins -= amount;
+                    return true;
+                }
+                return false;
+            },
+
+            getMultiplier() {
+                // 1.0 base + Rank Mult + Skin Mult + Bg Mult
+                const rankMult = this.state.rank * 1.0;
+                const skinMult = this.skins[this.state.activeSkin]?.mult || 0;
+                const bgMult = this.bgs[this.state.activeBg]?.mult || 0;
+                return 1 + rankMult + skinMult + bgMult;
+            },
+
+            calculateCPS() {
+                let baseCps = 0;
+                let baseClick = 1;
+                
+                for (const key in this.upgrades) {
+                    const count = this.state.inventory[key];
+                    if (this.upgrades[key].cps) baseCps += count * this.upgrades[key].cps;
+                    if (this.upgrades[key].cpc) baseClick += count * this.upgrades[key].cpc;
+                }
+
+                const mult = this.getMultiplier();
+                this.state.cps = baseCps * mult;
+                this.state.clickPower = Math.max(1, Math.floor(baseClick * mult));
+            },
+
+            getUpgradeCost(key) {
+                const upgrade = this.upgrades[key];
+                const count = this.state.inventory[key];
+                return Math.floor(upgrade.baseCost * Math.pow(upgrade.costMult, count));
+            },
+
+            buyUpgrade(key) {
+                const cost = this.getUpgradeCost(key);
+                if (this.spendCoins(cost)) {
+                    this.state.inventory[key]++;
+                    this.calculateCPS();
+                    this.renderUpgrades(); 
+                    this.updateUI();
+                }
+            },
+
+            // --- REBIRTH SYSTEM ---
+
+            getRankCost() {
+                // Base: 1M, then x10 per rank
+                return 1000000 * Math.pow(10, this.state.rank);
+            },
+
+            rankUp() {
+                const cost = this.getRankCost();
+                if (this.state.coins >= cost) {
+                    // Reset progress
+                    this.state.coins = 0;
+                    for (const key in this.state.inventory) {
+                        this.state.inventory[key] = 0;
+                    }
+                    
+                    this.state.rank++;
+                    this.calculateCPS();
+                    
+                    // Flash Animation
+                    const flash = document.getElementById('flash-overlay');
+                    flash.classList.remove('hidden');
+                    setTimeout(() => flash.classList.add('flash-active'), 10);
+                    
+                    setTimeout(() => {
+                        flash.classList.remove('flash-active');
+                        setTimeout(() => flash.classList.add('hidden'), 1500); // Wait for fade out
+                        
+                        this.showToast(`Ascended to Rank ${this.state.rank}!`, 'success');
+                        this.log(`<span class='text-purple-400 font-bold'>ASCENSION COMPLETE. Welcome to Rank ${this.state.rank}.</span>`);
+                        
+                        this.saveGame(true);
+                        this.renderUpgrades();
+                        this.renderCustoms(); // Might have unlocked new skins
+                        this.updateRebirthUI();
+                        this.updateUI();
+                        
+                        // Force jump to Customize tab to see new toys
+                        document.querySelectorAll('.tab-btn')[2].click();
+                    }, 500); // Show UI after screen flashes white
+
+                } else {
+                    document.getElementById('rebirth-error').innerText = "Not enough coins!";
+                    setTimeout(()=> document.getElementById('rebirth-error').innerText = "", 2000);
+                }
+            },
+
+            updateRebirthUI() {
+                const cost = this.getRankCost();
+                document.getElementById('rank-badge').innerText = `Rank ${this.state.rank}`;
+                document.getElementById('multiplier-display').innerText = `x${this.getMultiplier().toFixed(1)}`;
+                
+                document.getElementById('rebirth-current').innerText = this.state.rank;
+                document.getElementById('rebirth-next-mult').innerText = `+x1.0 Base`; // Changed label to show the base gain
+                document.getElementById('rebirth-cost').innerText = formatNumber(cost);
+
+                const btn = document.getElementById('btn-rebirth');
+                btn.disabled = this.state.coins < cost;
+            },
+
+            // --- CUSTOMIZATION ---
+
+            applySkin(skinId, save=true) {
+                const skin = this.skins[skinId];
+                if (!skin || this.state.rank < skin.reqRank) return;
+
+                document.getElementById('svg-outer').setAttribute('fill', skin.colors.outer);
+                document.getElementById('svg-base').setAttribute('fill', skin.colors.base);
+                document.getElementById('svg-inner').setAttribute('fill', skin.colors.inner);
+                document.getElementById('svg-symbol').setAttribute('fill', skin.colors.symbol);
+                document.getElementById('coin-title').innerText = skin.name + " Coin";
+                
+                const glow = document.getElementById('coin-glow');
+                glow.style.backgroundColor = skin.glow || 'rgba(255,255,255,0.1)';
+
+                this.state.activeSkin = skinId;
+                this.calculateCPS(); // Update the multiplier immediately
+                if(save) { this.saveGame(false); this.renderCustoms(); this.updateUI(); this.updateRebirthUI(); }
+            },
+
+            applyBg(bgId, save=true) {
+                const bg = this.bgs[bgId];
+                if (!bg || this.state.rank < bg.reqRank) return;
+
+                const body = document.getElementById('game-body');
+                // Remove all theme classes
+                for (const key in this.bgs) {
+                    body.classList.remove(this.bgs[key].class);
+                }
+                // Add new
+                body.classList.add(bg.class);
+                
+                this.state.activeBg = bgId;
+                this.calculateCPS(); // Update the multiplier immediately
+                if(save) { this.saveGame(false); this.renderCustoms(); this.updateUI(); this.updateRebirthUI(); }
+            },
+
+            renderCustoms() {
+                // Render Skins
+                const sContainer = document.getElementById('skins-container');
+                sContainer.innerHTML = '';
+                for (const key in this.skins) {
+                    const skin = this.skins[key];
+                    const unlocked = this.state.rank >= skin.reqRank;
+                    const active = this.state.activeSkin === key;
+                    
+                    const btn = document.createElement('button');
+                    btn.className = `p-3 border-2 rounded text-left transition-colors relative overflow-hidden 
+                        ${unlocked ? (active ? 'border-pink-500 bg-pink-900/30 shadow-[0_0_10px_rgba(236,72,153,0.3)]' : 'border-slate-600 bg-slate-800 hover:bg-slate-700') : 'border-slate-800 bg-slate-900 opacity-50 cursor-not-allowed'}`;
+                    
+                    btn.onclick = () => { if(unlocked) this.applySkin(key); };
+                    
+                    btn.innerHTML = `
+                        <div class="font-bold text-white mb-1">${skin.name}</div>
+                        <div class="text-xs ${unlocked ? 'text-green-400' : 'text-red-400'} mb-1">${unlocked ? (active ? 'EQUIPPED' : 'Unlocked') : 'Requires Rank ' + skin.reqRank}</div>
+                        <div class="text-xs text-yellow-300 font-bold">+${(skin.mult * 100).toFixed(0)}% Bonus</div>
+                        <div class="absolute -right-4 -bottom-4 w-12 h-12 rounded-full opacity-50" style="background-color: ${skin.colors.base}"></div>
+                    `;
+                    sContainer.appendChild(btn);
+                }
+
+                // Render Backgrounds
+                const bContainer = document.getElementById('bgs-container');
+                bContainer.innerHTML = '';
+                for (const key in this.bgs) {
+                    const bg = this.bgs[key];
+                    const unlocked = this.state.rank >= bg.reqRank;
+                    const active = this.state.activeBg === key;
+                    
+                    const btn = document.createElement('button');
+                    btn.className = `p-3 border-2 rounded text-left transition-colors 
+                        ${unlocked ? (active ? 'border-pink-500 bg-pink-900/30 shadow-[0_0_10px_rgba(236,72,153,0.3)]' : 'border-slate-600 bg-slate-800 hover:bg-slate-700') : 'border-slate-800 bg-slate-900 opacity-50 cursor-not-allowed'}`;
+                    
+                    btn.onclick = () => { if(unlocked) this.applyBg(key); };
+                    
+                    btn.innerHTML = `
+                        <div class="font-bold text-white mb-1">${bg.name}</div>
+                        <div class="text-xs ${unlocked ? 'text-green-400' : 'text-red-400'} mb-1">${unlocked ? (active ? 'EQUIPPED' : 'Unlocked') : 'Requires Rank ' + bg.reqRank}</div>
+                        <div class="text-xs text-yellow-300 font-bold">+${(bg.mult * 100).toFixed(0)}% Bonus</div>
+                    `;
+                    bContainer.appendChild(btn);
+                }
+            },
+
+
+            // --- LOOP & TICK ---
+
+            loop() {
+                const now = Date.now();
+                const delta = (now - this.state.lastTick) / 1000;
+                
+                if (this.state.cps > 0 && !this.state.isAdminAbusing) {
+                    this.addCoins(this.state.cps * delta);
+                }
+
+                this.state.lastTick = now;
+                this.updateLiveUI();
+                requestAnimationFrame(() => this.loop());
+            },
+
+            secondTick() {
+                if (Math.floor(Date.now() / 1000) % 10 === 0) {
+                    this.saveGame(false); 
+                }
+
+                if (this.state.timeRewardTimer > 0) this.state.timeRewardTimer--;
+
+                if (!this.state.isAdminAbusing) {
+                    this.state.adminTimer--;
+                    if (this.state.adminTimer <= 0) {
+                        this.triggerAdminAbuse();
+                    }
+                }
+                this.updateTimersUI();
+            },
+
+            // --- REWARDS ---
+
+            claimTimeReward() {
+                if (this.state.timeRewardTimer > 0) return;
+                const baseReward = Math.max(50, Math.floor(this.state.cps * 30));
+                // Time reward scales with rank multiplier too
+                const reward = Math.floor(baseReward * this.getMultiplier());
+                
+                this.addCoins(reward);
+                this.state.timeRewardTimer = this.state.timeRewardCooldown;
+                
+                this.showToast(`Claimed +${formatNumber(reward)} Coins!`, 'success');
+                this.log(`Claimed Time Bonus: +${formatNumber(reward)} coins.`);
+                
+                this.updateUI();
+                this.updateTimersUI();
+            },
+
+            claimDailyReward() {
+                const now = Date.now();
+                const oneDay = 24 * 60 * 60 * 1000;
+                
+                if (now - this.state.lastDailyClaim >= oneDay || this.state.lastDailyClaim === 0) {
+                    if (this.state.lastDailyClaim !== 0 && now - this.state.lastDailyClaim > oneDay * 2) {
+                        this.state.dailyStreak = 0;
+                        this.log("<span class='text-red-400'>Streak broken! Back to Day 1.</span>");
+                    }
+
+                    const baseReward = this.dailyRewardsTable[this.state.dailyStreak];
+                    const reward = Math.floor(baseReward * this.getMultiplier());
+                    
+                    this.addCoins(reward);
+                    this.showToast(`Day ${this.state.dailyStreak + 1} Claimed!`, 'success');
+                    
+                    this.state.dailyStreak++;
+                    this.state.lastDailyClaim = now;
+
+                    if (this.state.dailyStreak >= 7) {
+                        this.log("<span class='text-yellow-400'>7-Day Streak Complete! Restarting.</span>");
+                        this.state.dailyStreak = 0;
+                    }
+
+                    this.saveGame(true);
+                    this.renderDailyRewards();
+                    this.updateUI();
+                }
+            },
+
+            // --- ADMIN ABUSE EVENT ---
+
+            triggerAdminAbuse() {
+                if (this.state.isAdminAbusing) return;
+                
+                this.state.isAdminAbusing = true;
+                this.state.adminTimer = this.state.adminTimerMax;
+                
+                const body = document.getElementById('game-body');
+                body.classList.add('admin-shake');
+                
+                this.log("<span class='text-red-500 font-bold bg-red-900/30 px-1'>[ADMIN] SYSTEM COMPROMISED.</span>");
+
+                let spamInterval = setInterval(() => {
+                    this.createSpamPopup();
+                    
+                    if (Math.random() > 0.5) {
+                        let amount = Math.floor(Math.random() * (this.state.cps * 5 + 10));
+                        if (Math.random() > 0.5) {
+                            this.state.coins = Math.max(0, this.state.coins - amount);
+                        } else {
+                            this.addCoins(amount);
+                        }
+                    }
+                }, 400);
+
+                setTimeout(() => {
+                    clearInterval(spamInterval);
+                    this.state.isAdminAbusing = false;
+                    body.classList.remove('admin-shake');
+                    document.querySelectorAll('.admin-spam-popup').forEach(el => el.remove());
+                    this.log("<span class='text-slate-400 italic'>[ADMIN] connection lost.</span>");
+                    this.saveGame(false);
+                }, 10000);
+            },
+
+            createSpamPopup() {
+                const phrases = ["ERROR", "DELETING...", "HACKED", "NULL", "BUY CURSORS"];
+                const popup = document.createElement('div');
+                popup.className = 'admin-spam-popup';
+                popup.innerText = phrases[Math.floor(Math.random() * phrases.length)];
+                
+                const x = Math.random() * (window.innerWidth - 200);
+                const y = Math.random() * (window.innerHeight - 50);
+                popup.style.left = `${Math.max(0, x)}px`;
+                popup.style.top = `${Math.max(0, y)}px`;
+                
+                document.body.appendChild(popup);
+                setTimeout(() => { if (popup.parentNode) popup.remove(); }, 1500);
+            },
+
+            // --- UI RENDERING & UPDATES ---
+
+            showToast(message, type = 'info') {
+                const container = document.getElementById('toast-container');
+                const toast = document.createElement('div');
+                const bgColor = type === 'success' ? 'bg-green-600' : 'bg-slate-700';
+                const borderColor = type === 'success' ? 'border-green-400' : 'border-slate-500';
+                
+                toast.className = `toast-enter ${bgColor} text-white px-4 py-2 rounded shadow-lg border-2 ${borderColor} font-bold z-[10000]`;
+                toast.innerHTML = message;
+                
+                container.appendChild(toast);
+                setTimeout(() => {
+                    toast.classList.replace('toast-enter', 'toast-exit');
+                    setTimeout(() => { if (toast.parentNode) toast.remove(); }, 300);
+                }, 2000);
+            },
+
+            renderUpgrades() {
+                const container = document.getElementById('upgrades-container');
+                container.innerHTML = '';
+                const mult = this.getMultiplier();
+
+                for (const key in this.upgrades) {
+                    const upgrade = this.upgrades[key];
+                    const cost = this.getUpgradeCost(key);
+                    const count = this.state.inventory[key];
+                    
+                    const btn = document.createElement('button');
+                    btn.className = `w-full text-left p-3 rounded border-2 border-slate-600 bg-slate-800 hover:bg-slate-700 flex flex-col transition-colors disabled:opacity-40 disabled:cursor-not-allowed upgrade-btn-${key}`;
+                    btn.onclick = () => this.buyUpgrade(key);
+                    
+                    btn.innerHTML = `
+                        <div class="flex justify-between items-center w-full">
+                            <span class="text-lg text-white font-bold flex items-center gap-2">
+                                <span class="bg-slate-900 p-1 rounded border border-slate-700">${upgrade.icon}</span> 
+                                ${upgrade.name} <span class="text-slate-400 text-sm">x${count}</span>
+                            </span>
+                            <span class="text-yellow-400 font-bold bg-black/50 px-2 py-1 rounded">${formatNumber(cost)} 💰</span>
+                        </div>
+                        <div class="text-xs text-slate-400 mt-1">${upgrade.desc}</div>
+                        <div class="flex gap-3">
+                            ${upgrade.cps > 0 ? `<div class="text-xs text-green-400 mt-1 font-bold">+${(upgrade.cps * mult).toFixed(1)} CPS</div>` : ''}
+                            ${upgrade.cpc > 0 ? `<div class="text-xs text-blue-400 mt-1 font-bold">+${(upgrade.cpc * mult).toFixed(1)} CPC</div>` : ''}
+                        </div>
+                    `;
+                    container.appendChild(btn);
+                }
+            },
+
+            renderDailyRewards() {
+                const container = document.getElementById('daily-days-container');
+                container.innerHTML = '';
+                
+                document.getElementById('daily-streak-txt').innerText = `Day ${this.state.dailyStreak}/7`;
+                const mult = this.getMultiplier();
+
+                for (let i = 0; i < 7; i++) {
+                    const isClaimed = i < this.state.dailyStreak;
+                    const isNext = i === this.state.dailyStreak;
+                    const val = Math.floor(this.dailyRewardsTable[i] * mult);
+                    
+                    let bg = "bg-slate-800", border = "border-slate-600", opacity = "opacity-50";
+                    if (isClaimed) { bg = "bg-green-900"; border = "border-green-500"; opacity = "opacity-100"; }
+                    if (isNext) { bg = "bg-indigo-700"; border = "border-indigo-400"; opacity = "opacity-100 shadow-[0_0_8px_rgba(99,102,241,0.5)]"; }
+
+                    const el = document.createElement('div');
+                    el.className = `flex-1 h-12 md:h-14 rounded flex flex-col items-center justify-center border-2 ${bg} ${border} ${opacity}`;
+                    el.innerHTML = `
+                        <span class="text-[10px] text-slate-300 font-bold">D${i+1}</span>
+                        <span class="text-[10px] md:text-xs font-bold ${isClaimed ? 'text-green-300' : 'text-yellow-400'}">${formatNumber(val)}</span>
+                    `;
+                    container.appendChild(el);
+                }
+
+                const now = Date.now();
+                const oneDay = 24 * 60 * 60 * 1000;
+                const canClaim = (now - this.state.lastDailyClaim >= oneDay) || this.state.lastDailyClaim === 0;
+                
+                const btn = document.getElementById('btn-daily-reward');
+                btn.disabled = !canClaim;
+                if (!canClaim) {
+                    const h = Math.ceil((oneDay - (now - this.state.lastDailyClaim)) / 3600000);
+                    btn.innerText = `Wait ~${h}h`;
+                    btn.classList.replace('bg-indigo-600', 'bg-slate-700');
+                    btn.classList.replace('border-indigo-400', 'border-slate-500');
+                } else {
+                    btn.innerText = "Claim Reward";
+                    btn.classList.replace('bg-slate-700', 'bg-indigo-600');
+                    btn.classList.replace('border-slate-500', 'border-indigo-400');
+                }
+            },
+
+            updateUI() {
+                document.getElementById('cpc-display').innerText = formatNumber(this.state.clickPower);
+                for (const key in this.upgrades) {
+                    const cost = this.getUpgradeCost(key);
+                    const btns = document.getElementsByClassName(`upgrade-btn-${key}`);
+                    if (btns.length > 0) btns[0].disabled = this.state.coins < cost;
+                }
+                
+                // Also update rebirth btn if tab is open
+                const rebirthCost = this.getRankCost();
+                const rBtn = document.getElementById('btn-rebirth');
+                if(rBtn) rBtn.disabled = this.state.coins < rebirthCost;
+            },
+
+            updateLiveUI() {
+                document.getElementById('coin-display').innerText = Math.floor(this.state.coins).toLocaleString();
+                document.getElementById('cps-display').innerText = formatNumber(this.state.cps);
+            },
+
+            updateTimersUI() {
+                // Time Reward
+                const btnTime = document.getElementById('btn-time-reward');
+                const statusTime = document.getElementById('time-reward-status');
+                if (this.state.timeRewardTimer > 0) {
+                    btnTime.disabled = true;
+                    btnTime.classList.replace('bg-blue-700', 'bg-slate-700');
+                    btnTime.classList.replace('border-blue-400', 'border-slate-500');
+                    const m = Math.floor(this.state.timeRewardTimer / 60);
+                    const s = this.state.timeRewardTimer % 60;
+                    statusTime.innerText = `${m}:${s.toString().padStart(2, '0')}`;
+                    statusTime.className = "bg-slate-800 px-2 rounded text-slate-400 text-sm";
+                } else {
+                    btnTime.disabled = false;
+                    btnTime.classList.replace('bg-slate-700', 'bg-blue-700');
+                    btnTime.classList.replace('border-slate-500', 'border-blue-400');
+                    statusTime.innerText = "Ready!";
+                    statusTime.className = "bg-green-600 px-2 rounded border border-green-400 text-white animate-pulse";
+                }
+
+                // Admin
+                const tText = document.getElementById('admin-timer');
+                const aBar = document.getElementById('admin-bar');
+                if (this.state.isAdminAbusing) {
+                    tText.innerText = "ACTIVE!";
+                    aBar.style.width = '100%';
+                    aBar.classList.replace('bg-red-600', 'bg-purple-600');
+                } else {
+                    aBar.classList.replace('bg-purple-600', 'bg-red-600');
+                    const am = Math.floor(this.state.adminTimer / 60);
+                    const as = this.state.adminTimer % 60;
+                    tText.innerText = `${am}:${as.toString().padStart(2, '0')}`;
+                    aBar.style.width = `${(this.state.adminTimer / this.state.adminTimerMax) * 100}%`;
+                }
+            },
+
+            log(message) {
+                const log = document.getElementById('log-content');
+                const div = document.createElement('div');
+                div.innerHTML = `> ${message}`;
+                log.appendChild(div);
+                
+                const box = document.getElementById('chat-log');
+                box.scrollTop = box.scrollHeight;
+                while (log.children.length > 30) log.removeChild(log.firstChild);
+            },
+
+            spawnFloatingText(x, y, text) {
+                const el = document.createElement('div');
+                el.className = 'floating-text';
+                el.innerText = text;
+                el.style.left = `${x + (Math.random()-0.5)*40 - 20}px`;
+                el.style.top = `${y + (Math.random()-0.5)*40 - 20}px`;
+                document.body.appendChild(el);
+                setTimeout(() => { if (el.parentNode) el.remove(); }, 1000);
+            },
+
+            spawnParticles(x, y, color) {
+                const amount = Math.floor(Math.random() * 4) + 4; // 4 to 7 particles
+                for (let i = 0; i < amount; i++) {
+                    const p = document.createElement('div');
+                    p.className = 'particle';
+                    p.style.backgroundColor = color;
+                    p.style.color = color; // For the box-shadow
+                    p.style.left = `${x - 4}px`; // Center offset
+                    p.style.top = `${y - 4}px`;
+                    
+                    const angle = Math.random() * Math.PI * 2;
+                    const distance = Math.random() * 60 + 40; // 40 to 100px travel
+                    p.style.setProperty('--tx', `${Math.cos(angle) * distance}px`);
+                    p.style.setProperty('--ty', `${Math.sin(angle) * distance}px`);
+                    
+                    document.body.appendChild(p);
+                    setTimeout(() => { if (p.parentNode) p.remove(); }, 600);
+                }
+            },
+
+            spawnTrail(x, y) {
+                const now = Date.now();
+                if (now - this.lastTrailTime < 25) return; // Limit spawn rate so it doesn't lag
+                this.lastTrailTime = now;
+
+                const p = document.createElement('div');
+                p.className = 'mouse-trail-particle';
+                p.style.left = `${x - 3}px`;
+                p.style.top = `${y - 3}px`;
+                
+                // Match color to active skin inner color
+                const color = this.skins[this.state.activeSkin]?.colors?.inner || '#38bdf8';
+                p.style.setProperty('--trail-color', color);
+                
+                document.body.appendChild(p);
+                setTimeout(() => { if (p.parentNode) p.remove(); }, 400);
+            },
+
+            spawnRipple(x, y) {
+                const r = document.createElement('div');
+                r.className = 'click-ripple';
+                r.style.left = `${x}px`;
+                r.style.top = `${y}px`;
+                
+                // Match color to active skin base color
+                const color = this.skins[this.state.activeSkin]?.colors?.base || '#ffffff';
+                r.style.borderColor = color;
+                r.style.boxShadow = `0 0 10px ${color}`;
+
+                document.body.appendChild(r);
+                setTimeout(() => { if (r.parentNode) r.remove(); }, 500);
+            },
+
+            // --- SAVE/LOAD ---
+
+            saveGame(manual = false) {
+                localStorage.setItem('pixelClickerSave3', JSON.stringify(this.state));
+                const now = new Date();
+                document.getElementById('last-save-time').innerText = `Saved: ${now.getHours()}:${now.getMinutes().toString().padStart(2, '0')}`;
+                if (manual) {
+                    this.showToast("Progress Saved!", "success");
+                    this.log("<span class='text-green-400'>Data saved.</span>");
+                }
+            },
+
+            loadSave() {
+                // Try to load v3 first, fallback to v2 save data to migrate
+                const save3 = localStorage.getItem('pixelClickerSave3');
+                const save2 = localStorage.getItem('pixelClickerSave');
+                
+                if (save3) {
+                    try {
+                        this.state = { ...this.state, ...JSON.parse(save3) };
+                    } catch(e){}
+                } else if (save2) {
+                    try {
+                        const old = JSON.parse(save2);
+                        this.state = { ...this.state, ...old };
+                        this.log("<span class='text-yellow-400'>Migrated save data to v3.</span>");
+                    } catch(e){}
+                }
+                
+                // Ensure default values exist
+                for(let key in this.upgrades) {
+                    if(this.state.inventory[key] === undefined) this.state.inventory[key] = 0;
+                }
+                if(this.state.rank === undefined) this.state.rank = 0;
+                if(this.state.activeSkin === undefined) this.state.activeSkin = 'classic';
+                if(this.state.activeBg === undefined) this.state.activeBg = 'slate';
+
+                this.calculateCPS();
+                this.state.lastTick = Date.now();
+            },
+
+            // --- DEV ---
+
+            devAdvanceDay() {
+                if (this.state.lastDailyClaim === 0) this.state.lastDailyClaim = Date.now() - (25 * 3600000);
+                else this.state.lastDailyClaim -= (24 * 3600000);
+                this.renderDailyRewards();
+                this.showToast("Skipped 1 Day", "info");
+            },
+
+            resetSave() {
+                if (confirm("⚠️ Erase ALL progress, including Ranks?")) {
+                    localStorage.removeItem('pixelClickerSave3');
+                    localStorage.removeItem('pixelClickerSave');
+                    location.reload();
+                }
+            }
+        };
+
+        window.onload = () => game.init();
+
+    </script>
+</body>
+</html>
